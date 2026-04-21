@@ -6,14 +6,14 @@ export function ManagerNav() {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-white/90 shadow-sm backdrop-blur">
       <div className="container-page flex items-center justify-between py-3">
-        <Link href="/manager/dashboard" className="text-lg font-black">
-          {t("manager.brand")}
+        <Link href="/host/dashboard" className="text-lg font-black">
+          Pickup Host
         </Link>
         <nav className="flex items-center gap-1 text-sm font-bold sm:gap-2">
-          <Link className="rounded-lg px-3 py-2 hover:bg-white" href="/manager/dashboard">
-            {t("manager.dashboard")}
+          <Link className="rounded-lg px-3 py-2 hover:bg-white" href="/host/dashboard">
+            Dashboard
           </Link>
-          <Link className="rounded-lg px-3 py-2 hover:bg-white" href="/manager/venues">
+          <Link className="rounded-lg px-3 py-2 hover:bg-white" href="/host/venues">
             {t("manager.venues")}
           </Link>
           <form action={logoutManager}>

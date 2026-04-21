@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { connectToDatabase } from "@/lib/mongodb";
 import { syncSessionFinance, promoteFirstWaitingPlayer } from "@/lib/business";
+import { HostProfile } from "@/models/HostProfile";
 import { Registration } from "@/models/Registration";
 import { Session } from "@/models/Session";
 import { User } from "@/models/User";
@@ -23,7 +24,7 @@ function numberValue(formData: FormData, key: string) {
 export async function requireManager() {
   const cookieStore = await cookies();
   if (cookieStore.get("manager_session")?.value !== "true") {
-    redirect("/manager/login");
+    redirect("/host/login");
   }
 }
 
@@ -31,27 +32,113 @@ export async function loginManager(formData: FormData) {
   await connectToDatabase();
   const email = text(formData, "email").toLowerCase();
   const password = text(formData, "password");
-  const user = await User.findOne({ email, role: "manager" });
+  const user = await User.findOne({ email, role: { $in: ["host", "manager", "admin"] } });
 
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-    redirect("/manager/login?error=1");
+    redirect("/host/login?error=1");
   }
+
+  if (user.role === "manager") {
+    user.role = "host";
+    await user.save();
+  }
+
+  await HostProfile.updateOne(
+    { userId: user._id },
+    {
+      $setOnInsert: {
+        userId: user._id,
+        displayName: user.name,
+        avatar: "",
+        bio: "",
+        sportTypes: [],
+        areas: [],
+        favoriteVenueIds: [],
+        isVerified: false
+      }
+    },
+    { upsert: true }
+  );
 
   const cookieStore = await cookies();
   cookieStore.set("manager_session", "true", {
     httpOnly: true,
     sameSite: "lax",
     maxAge: 60 * 60 * 24 * 7,
-    path: "/manager"
+    path: "/"
+  });
+  cookieStore.set("host_user_id", String(user._id), {
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 7,
+    path: "/"
   });
 
-  redirect("/manager/dashboard");
+  redirect("/host/dashboard");
+}
+
+export async function registerHost(formData: FormData) {
+  await connectToDatabase();
+  const name = text(formData, "name");
+  const email = text(formData, "email").toLowerCase();
+  const password = text(formData, "password");
+  const displayName = text(formData, "displayName") || name;
+  const bio = text(formData, "bio");
+  const areas = text(formData, "areas")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  if (!name || !email || password.length < 6) {
+    redirect("/host/register?error=missing");
+  }
+
+  const existing = await User.findOne({ email });
+  if (existing) {
+    redirect("/host/register?error=exists");
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const user = await User.create({
+    name,
+    email,
+    passwordHash,
+    role: "host"
+  });
+
+  await HostProfile.create({
+    userId: user._id,
+    displayName,
+    avatar: "",
+    bio,
+    sportTypes: [],
+    areas,
+    favoriteVenueIds: [],
+    isVerified: false
+  });
+
+  const cookieStore = await cookies();
+  cookieStore.set("manager_session", "true", {
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 7,
+    path: "/"
+  });
+  cookieStore.set("host_user_id", String(user._id), {
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 7,
+    path: "/"
+  });
+
+  redirect("/host/dashboard");
 }
 
 export async function logoutManager() {
   const cookieStore = await cookies();
-  cookieStore.delete("manager_session");
-  redirect("/manager/login");
+  cookieStore.set("manager_session", "", { maxAge: 0, path: "/" });
+  cookieStore.set("host_user_id", "", { maxAge: 0, path: "/" });
+  redirect("/host/login");
 }
 
 export async function registerForSession(sessionId: string, formData: FormData) {
@@ -139,8 +226,8 @@ export async function saveVenue(formData: FormData) {
     await Venue.create(payload);
   }
 
-  revalidatePath("/manager/venues");
-  redirect("/manager/venues");
+  revalidatePath("/host/venues");
+  redirect("/host/venues");
 }
 
 export async function saveSession(formData: FormData) {

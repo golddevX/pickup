@@ -37,8 +37,11 @@ export const messages = {
     confirmed: "Đã xác nhận",
     waiting: "Chờ lượt",
     cancelled: "Đã hủy",
+    attended: "Đã tham gia",
+    absent: "Vắng mặt",
     paid: "Đã trả",
-    unpaid: "Chưa trả"
+    unpaid: "Chưa trả",
+    waived: "Miễn phí"
   },
   sport: {
     Badminton: "Cầu lông",
@@ -151,7 +154,7 @@ export function t(key: MessageKey) {
   }, messages) as string;
 }
 
-export function statusLabel(status: SessionStatus | "confirmed" | "waiting" | "cancelled" | "paid" | "unpaid") {
+export function statusLabel(status: SessionStatus | "confirmed" | "waiting" | "cancelled" | "attended" | "absent" | "paid" | "unpaid" | "waived") {
   return messages.status[status];
 }
 
