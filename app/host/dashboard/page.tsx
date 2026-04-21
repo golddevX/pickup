@@ -21,11 +21,15 @@ export default async function HostDashboardPage() {
   const today = new Date(new Date().toDateString());
   const weekEnd = new Date(today);
   weekEnd.setDate(weekEnd.getDate() + 7);
-  const pickups = serializeDoc(await Pickup.find({ hostId: host._id, date: { $gte: today } }).sort({ date: 1, startTime: 1 }).lean()) as any[];
+  const pickupDocs = await Pickup.find({ hostId: host._id, date: { $gte: today } }).sort({ date: 1, startTime: 1 }).lean();
+  const pickups = serializeDoc(pickupDocs) as any[];
   const counts = await getPickupCounts(pickups.map((pickup) => String(pickup._id)));
-  const pickupIds = pickups.map((pickup) => pickup._id);
+  const pickupIds = pickupDocs.map((pickup: any) => pickup._id);
+  const weeklyPickupIds = pickupDocs
+    .filter((pickup: any) => new Date(pickup.date) <= weekEnd)
+    .map((pickup: any) => pickup._id);
   const [weeklyPlayers, unpaid] = await Promise.all([
-    Registration.countDocuments({ pickupId: { $in: pickupIds }, status: "confirmed" }),
+    Registration.countDocuments({ pickupId: { $in: weeklyPickupIds }, status: { $in: ["confirmed", "waiting"] } }),
     Registration.aggregate([
       { $match: { pickupId: { $in: pickupIds }, status: "confirmed", paymentStatus: "unpaid" } },
       { $group: { _id: null, count: { $sum: 1 }, amount: { $sum: "$amountDue" } } }
@@ -38,17 +42,17 @@ export default async function HostDashboardPage() {
       <ManagerNav />
       <AppShell className="py-8">
         <PageHeader
-          eyebrow="Host dashboard"
-          title={`Welcome back, ${host.displayName}`}
-          action={<Link className="btn-primary" href="/host/pickups/new"><CopyPlus size={16} /> New pickup</Link>}
+          eyebrow="Dashboard host"
+          title={`Xin chào, ${host.displayName}`}
+          action={<Link className="btn-primary" href="/host/pickups/new"><CopyPlus size={16} /> Tạo pickup</Link>}
         />
         <section className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Upcoming pickups" value={pickups.length} icon={CalendarDays} />
-          <StatCard label="Players this week" value={weeklyPlayers} icon={Users} />
-          <StatCard label="Unpaid count" value={unpaid[0]?.count ?? 0} icon={CircleDollarSign} />
-          <StatCard label="Unpaid amount" value={formatMoney(unpaid[0]?.amount ?? 0)} icon={CircleDollarSign} />
+          <StatCard label="Pickup sắp tới" value={pickups.length} icon={CalendarDays} />
+          <StatCard label="Người chơi tuần này" value={weeklyPlayers} icon={Users} />
+          <StatCard label="Chưa thanh toán" value={unpaid[0]?.count ?? 0} icon={CircleDollarSign} />
+          <StatCard label="Tiền chưa thu" value={formatMoney(unpaid[0]?.amount ?? 0)} icon={CircleDollarSign} />
         </section>
-        <SectionCard title="Your pickups" bodyClassName="p-0">
+        <SectionCard title="Pickup của bạn" bodyClassName="p-0">
           <ManagerSessionTable sessions={rows} />
         </SectionCard>
       </AppShell>

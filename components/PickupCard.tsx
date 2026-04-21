@@ -74,7 +74,7 @@ export function PickupCard({ pickup }: { pickup: PickupCardData }) {
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-line">
             <div className="h-full rounded-full bg-mint transition-all duration-500" style={{ width: `${progress}%` }} />
           </div>
-          <p className="mt-2 text-xs font-bold text-muted">{slotsLeft} slots left</p>
+          <p className="mt-2 text-xs font-bold text-muted">Còn {slotsLeft} chỗ</p>
         </div>
       </article>
     </Link>

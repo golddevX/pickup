@@ -5,6 +5,7 @@ import { HostProfile } from "@/models/HostProfile";
 import { Pickup } from "@/models/Pickup";
 import { Registration } from "@/models/Registration";
 import { Venue } from "@/models/Venue";
+import mongoose from "mongoose";
 
 export type PickupFilters = {
   sport?: string;
@@ -17,7 +18,13 @@ export type PickupFilters = {
 
 export async function getPickupCounts(pickupIds?: string[]) {
   const match: Record<string, unknown> = { status: { $in: ["confirmed", "waiting"] } };
-  if (pickupIds?.length) match.pickupId = { $in: pickupIds };
+  if (pickupIds?.length) {
+    match.pickupId = {
+      $in: pickupIds
+        .filter((id) => mongoose.Types.ObjectId.isValid(id))
+        .map((id) => new mongoose.Types.ObjectId(id))
+    };
+  }
 
   const rows = await Registration.aggregate([
     { $match: match },
@@ -50,15 +57,17 @@ export async function getDiscoveryData(filters: PickupFilters = {}) {
   if (filters.venue) query.venueId = filters.venue;
   if (filters.date) query.date = new Date(filters.date);
 
-  const [pickupsRaw, hostsRaw, venuesRaw] = await Promise.all([
+  const [pickupsRaw, hostsRaw, venuesRaw, allVenuesRaw] = await Promise.all([
     Pickup.find(query).sort({ date: 1, startTime: 1 }).limit(40).lean(),
     HostProfile.find().sort({ isVerified: -1, displayName: 1 }).limit(8).lean(),
-    Venue.find(filters.area ? { area: filters.area } : {}).sort({ name: 1 }).limit(8).lean()
+    Venue.find(filters.area ? { area: filters.area } : {}).sort({ name: 1 }).limit(8).lean(),
+    Venue.find().sort({ name: 1 }).lean()
   ]);
 
   let pickups = serializeDoc(pickupsRaw) as any[];
   const hosts = serializeDoc(hostsRaw) as any[];
   const venues = serializeDoc(venuesRaw) as any[];
+  const allVenues = serializeDoc(allVenuesRaw) as any[];
   const counts = await getPickupCounts(pickups.map((pickup) => String(pickup._id)));
 
   pickups = pickups.map((pickup) => {
@@ -79,7 +88,7 @@ export async function getDiscoveryData(filters: PickupFilters = {}) {
 
   const nearlyFull = pickups.filter((pickup) => pickup.maxPlayers - pickup.confirmedCount <= 2 && pickup.confirmedCount < pickup.maxPlayers);
 
-  return { pickups, hosts, venues, nearlyFull };
+  return { pickups, hosts, venues, allVenues, nearlyFull };
 }
 
 export async function getHostDetail(hostId: string) {

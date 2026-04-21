@@ -13,7 +13,7 @@ export function DiscoveryFilters({
   return (
     <form className="surface mb-7 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6" action="/">
       <select className="field" name="sport" defaultValue={defaults.sport ?? ""}>
-        <option value="">All sports</option>
+        <option value="">Tất cả môn</option>
         {sportOptions.map((sport) => (
           <option key={sport} value={sport}>
             {sportLabel(sport)}
@@ -22,7 +22,7 @@ export function DiscoveryFilters({
       </select>
       <input className="field" name="date" type="date" defaultValue={defaults.date ?? ""} />
       <select className="field" name="area" defaultValue={defaults.area ?? ""}>
-        <option value="">All areas</option>
+        <option value="">Tất cả khu vực</option>
         {areas.map((area) => (
           <option key={area} value={area}>
             {area}
@@ -30,7 +30,7 @@ export function DiscoveryFilters({
         ))}
       </select>
       <select className="field" name="host" defaultValue={defaults.host ?? ""}>
-        <option value="">All hosts</option>
+        <option value="">Tất cả host</option>
         {hosts.map((host) => (
           <option key={host._id} value={host._id}>
             {host.displayName}
@@ -38,7 +38,7 @@ export function DiscoveryFilters({
         ))}
       </select>
       <select className="field" name="venue" defaultValue={defaults.venue ?? ""}>
-        <option value="">All venues</option>
+        <option value="">Tất cả sân</option>
         {venues.map((venue) => (
           <option key={venue._id} value={venue._id}>
             {venue.name}
@@ -46,7 +46,7 @@ export function DiscoveryFilters({
         ))}
       </select>
       <button className="btn-primary" type="submit">
-        Filter
+        Lọc
       </button>
     </form>
   );
